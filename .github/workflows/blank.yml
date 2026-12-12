@@ -21,6 +21,17 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Si le projet a été envoyé sous forme de fichier .zip dans le dépôt, on le décompresse.
+      - name: Décompresser les ZIP du dépôt
+        run: |
+          for z in ./*.zip; do
+            [ -f "$z" ] || continue
+            n=$(basename "$z" .zip | tr ' ()' '___')
+            mkdir -p "_extrait/$n"
+            unzip -oq "$z" -d "_extrait/$n"
+            echo "Décompressé : $z"
+          done
+
       # Trouve automatiquement le dossier du projet (celui qui contient settings.gradle.kts),
       # qu'il soit à la racine du dépôt ou dans un sous-dossier.
       - name: Trouver le projet Gradle
