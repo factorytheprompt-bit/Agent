@@ -21,7 +21,23 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Trouve automatiquement le dossier du projet (celui qui contient settings.gradle.kts),
+      # qu'il soit à la racine du dépôt ou dans un sous-dossier.
+      - name: Trouver le projet Gradle
+        id: find
+        run: |
+          FILE=$(find . -name 'settings.gradle*' -not -path './.git/*' | awk '{print length($0), $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$FILE" ]; then
+            echo "Aucun settings.gradle.kts trouvé. Contenu du dépôt :"
+            find . -maxdepth 3 -not -path './.git/*' | head -50
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "Projet trouvé dans : $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - name: Compiler l'APK Debug
+        working-directory: ${{ steps.find.outputs.dir }}
         run: |
           if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x gradlew
@@ -34,5 +50,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SpiderAI-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
